@@ -93,7 +93,7 @@ class ColissimoPickupPoint extends AbstractDeliveryModuleWithState
      * @return boolean
      * @throws PropelException
      */
-    public function isValidDelivery(Country $country, State $state = null): bool
+    public function isValidDelivery(Country $country, ?State $state = null): bool
     {
         if (empty($this->getAllAreasForCountry($country))) {
             return false;
@@ -210,7 +210,7 @@ class ColissimoPickupPoint extends AbstractDeliveryModuleWithState
      * @throws DeliveryException
      * @throws PropelException
      */
-    public function getPostage(Country $country, State $state = null): float|OrderPostage
+    public function getPostage(Country $country, ?State $state = null): float|OrderPostage
     {
         $request = $this->getRequest();
 
@@ -326,7 +326,7 @@ class ColissimoPickupPoint extends AbstractDeliveryModuleWithState
         }
     }
 
-    public function postActivation(ConnectionInterface $con = null): void
+    public function postActivation(?ConnectionInterface $con = null): void
     {
         try {
             // Security to not erase user config on reactivation
@@ -373,7 +373,7 @@ class ColissimoPickupPoint extends AbstractDeliveryModuleWithState
     /**
      * @inheritDoc
      */
-    public function update($currentVersion, $newVersion, ConnectionInterface $con = null): void
+    public function update($currentVersion, $newVersion, ?ConnectionInterface $con = null): void
     {
         $this->checkModuleConfig();
 
