@@ -150,6 +150,11 @@ class APIListener implements EventSubscriberInterface
             ->setModuleId(ColissimoPickupPoint::getModuleId())
         ;
 
+        // A core older than the distance of a pickup location does not have the setter
+        if (method_exists($pickupLocation, 'setDistance')) {
+            $pickupLocation->setDistance($this->castDistance($response->distanceEnMetre ?? null));
+        }
+
         return $pickupLocation;
     }
 
@@ -166,6 +171,21 @@ class APIListener implements EventSubscriberInterface
         }
 
         return (float) $coordinate;
+    }
+
+    /**
+     * The web service returns the distance in meters as a string, possibly absent or empty
+     *
+     * @param mixed $distance
+     * @return int|null
+     */
+    protected function castDistance($distance): ?int
+    {
+        if (!is_numeric($distance) || (int) $distance < 0) {
+            return null;
+        }
+
+        return (int) $distance;
     }
 
     /**
