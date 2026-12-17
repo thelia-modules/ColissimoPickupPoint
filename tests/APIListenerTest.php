@@ -3,6 +3,7 @@
 namespace ColissimoPickupPoint\Tests;
 
 use ColissimoPickupPoint\Listener\APIListener;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DependencyInjection\Container;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -16,6 +17,7 @@ use Thelia\Api\Resource\PickupLocationAddress;
 class APIListenerTest extends TestCase
 {
     private const MODULE_ID = 999;
+    private const ABSENT = '__absent__';
 
     public static function setUpBeforeClass(): void
     {
@@ -76,6 +78,55 @@ class APIListenerTest extends TestCase
 
         $this->assertNull($location->getLatitude());
         $this->assertNull($location->getLongitude());
+    }
+
+    public function testDistanceIsTakenFromTheDistanceInMeters(): void
+    {
+        $this->skipWithoutDistanceInCore();
+
+        $response = $this->createWebServiceResponse();
+        $response->distanceEnMetre = '1250';
+
+        $this->assertSame(1250, $this->createLocation($response)->getDistance());
+    }
+
+    #[DataProvider('unusableDistanceProvider')]
+    public function testDistanceIsLeftOutWhenTheResponseDoesNotGiveAUsableOne(mixed $distance): void
+    {
+        $response = $this->createWebServiceResponse();
+        if (self::ABSENT !== $distance) {
+            $response->distanceEnMetre = $distance;
+        }
+
+        $location = $this->createLocation($response);
+
+        $this->assertSame('123456', $location->getId());
+        if (method_exists($location, 'getDistance')) {
+            $this->assertNull($location->getDistance());
+        }
+    }
+
+    public static function unusableDistanceProvider(): iterable
+    {
+        yield 'absent' => [self::ABSENT];
+        yield 'null' => [null];
+        yield 'empty' => [''];
+        yield 'not numeric' => ['abc'];
+        yield 'negative' => ['-5'];
+    }
+
+    private function skipWithoutDistanceInCore(): void
+    {
+        if (!method_exists(DeliveryPickupLocation::class, 'setDistance')) {
+            $this->markTestSkipped('The installed Thelia core has no distance on DeliveryPickupLocation.');
+        }
+    }
+
+    private function createLocation(\stdClass $response): DeliveryPickupLocation
+    {
+        $listener = new APIListener(new Container(), new RequestStack());
+
+        return (new \ReflectionMethod(APIListener::class, 'createPickupLocationFromResponse'))->invoke($listener, $response);
     }
 
     /**
