@@ -422,4 +422,12 @@ class ColissimoPickupPoint extends AbstractDeliveryModuleWithState
             ->autowire(true)
             ->autoconfigure(true);
     }
+
+    /**
+     * Also read by the core when it taxes a postage without naming a rule: order edition, quotes.
+     */
+    public function getPostageTaxRuleId(): ?int
+    {
+        return (int) self::getConfigValue(self::COLISSIMO_TAX_RULE_ID) ?: parent::getPostageTaxRuleId();
+    }
 }
